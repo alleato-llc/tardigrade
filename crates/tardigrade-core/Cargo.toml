@@ -1,0 +1,17 @@
+[package]
+name = "tardigrade-core"
+description = "The tardigrade engine: UPX options to arguments, running UPX, and reading what it says."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+# Editing Cargo.toml keeping its comments, order and layout: release flags
+# are written into someone's manifest, which must still read as theirs.
+toml_edit = "0.25"
+# Cargo's build messages (--message-format=json), to find the executables
+# a build produced rather than guess at target/release.
+serde_json = "1"
+
+[dev-dependencies]
+tempfile = "3"

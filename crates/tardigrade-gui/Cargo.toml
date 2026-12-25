@@ -1,0 +1,27 @@
+[package]
+name = "tardigrade-gui"
+description = "The tardigrade window: a Rust project's release flags, and packing executables with UPX."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "tardigrade-gui"
+path = "src/main.rs"
+
+[dependencies]
+tardigrade-core = { workspace = true }
+# The house component kit and theming (sibling repo). iced is re-exported as
+# rime::iced; depending on it directly as well is for the application entry
+# point, and cargo unifies the two to one 0.14.x.
+rime = { path = "../../../rime/rime" }
+iced = { version = "0.14", features = ["advanced"] }
+# The native file and folder dialogs; iced has none.
+rfd = "0.15"
+
+[dev-dependencies]
+# Headless rendering (rime's `testing`): the simulator the tests drive,
+# and the software renderer (tiny-skia) the review captures are drawn with.
+# No window opens.
+rime = { path = "../../../rime/rime", features = ["testing"] }
+tempfile = "3"

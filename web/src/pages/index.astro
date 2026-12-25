@@ -1,0 +1,332 @@
+---
+import Layout from "../layouts/Layout.astro";
+
+// The single source for the repository URL. Update it here once it is published.
+const REPO = "https://github.com/alleato-llc/tardigrade";
+
+const steps = [
+  {
+    name: "Tune",
+    badge: "flags",
+    body: "Give the compiler the settings that favour size: for Rust, opt-level \"z\", link-time optimization, one codegen unit and stripped symbols; for Go, -trimpath and -ldflags=\"-s -w\"; ReleaseSmall for Zig; MinSizeRel with LTO for CMake. Keep Rust's in its Cargo.toml, or pass them to one build.",
+  },
+  {
+    name: "Build",
+    badge: "tardigrade build",
+    body: "One command for every language: it finds the project, builds it with the size flags without changing it, for this machine or another platform (--target linux-x64), and lists the executables it made with their sizes. --compare shows what each flag bought.",
+  },
+  {
+    name: "Pack",
+    badge: "UPX",
+    body: "Compress the executables with UPX, which unpacks them in memory when they start. From the build with --upx, from the window's Build now and Pack with UPX, or with every UPX option in the UPX tool.",
+  },
+];
+
+const languages = [
+  {
+    name: "Rust",
+    badge: "install or build",
+    body: "opt-level \"z\" (or \"s\", or 3), fat or thin LTO, one codegen unit, strip symbols or only debuginfo, and abort on panic if you choose it. Written into the workspace's [profile.release], or passed to one cargo build as --config. --nightly rebuilds the standard library for size too.",
+  },
+  {
+    name: "Go",
+    badge: "build",
+    body: "go build -trimpath -ldflags=\"-s -w\" into bin/, with your own linker flags added after. Go keeps no build flags in go.mod, so there is nothing to install: the flags go to the build.",
+  },
+  {
+    name: "Zig",
+    badge: "build",
+    body: "zig build -Doptimize=ReleaseSmall, installed into zig-out. zig init's sample goes from 2,047,632 bytes in Debug to 165,216. build.zig is a program, so tardigrade passes the mode rather than edit it.",
+  },
+  {
+    name: "C and C++ with CMake",
+    badge: "install or build",
+    body: "A MinSizeRel build with link-time optimization, in a build folder of its own so yours is left alone. CMake's File API names the executables it made, for any generator. Install adds a tardigrade-min-size preset to CMakePresets.json, and remove takes out exactly that.",
+  },
+];
+
+const knobs = [
+  { name: "opt-level = \"z\"", badge: "size", body: "Optimize for size rather than speed. \"s\" keeps loop vectorization; 3 is Cargo's own release level." },
+  { name: "lto = true", badge: "link time", body: "Optimize across crates when linking: smaller and often faster, slower to build. Thin LTO is quicker." },
+  { name: "codegen-units = 1", badge: "whole crate", body: "Let the optimizer see each crate at once: smaller, but no parallel code generation." },
+  { name: "strip = true", badge: "symbols", body: "Remove the symbol table: smaller, but backtraces and profilers lose function names. Or strip only debuginfo." },
+  { name: "panic = \"abort\"", badge: "off by default", body: "Drop the unwinding machinery: smaller, but a panic ends the process at once and catch_unwind stops working. Only if you choose it." },
+];
+
+const safety = [
+  {
+    name: "Install is undone exactly",
+    badge: "marked",
+    body: "Every line tardigrade writes says so, and records what it replaced. Remove puts back exactly what was there, comments included, and the tests hold that to the byte.",
+  },
+  {
+    name: "A build changes nothing",
+    badge: "--config",
+    body: "tardigrade build passes the Rust settings for that one build. Your Cargo.toml changes only when you install.",
+  },
+  {
+    name: "The right manifest",
+    badge: "workspaces",
+    body: "Profiles only count in a workspace's root, so that is where they go, and only when Cargo lists the package as a member. A package that merely sits in another project's folder is its own project.",
+  },
+  {
+    name: "What you see is what runs",
+    badge: "commands",
+    body: "The build and UPX commands are shown before they run, and copyable. They are started directly, never through a shell, and UPX without its environment variable.",
+  },
+  {
+    name: "The original is kept",
+    badge: "UPX",
+    body: "In the window, packing keeps each original beside the packed file unless you choose otherwise, and the mistakes it can see are refused before UPX starts.",
+  },
+  {
+    name: "No surprises in your flags",
+    badge: "checked",
+    body: "Extra arguments that would take over what tardigrade sets, like --release for cargo, -o for go or -k for UPX, are refused with the option to use instead.",
+  },
+];
+
+const upxModes = [
+  { name: "Compress", badge: "pack", body: "Levels 1 to 9, best, brute and ultra brute; NRV2B, NRV2D, NRV2E or LZMA; in place, keeping a backup, or copies into a folder." },
+  { name: "Decompress, Test", badge: "-d, -t", body: "Unpack a packed program, or check that it unpacks, without writing anything." },
+  { name: "List, Info", badge: "-l, --fileinfo", body: "A packed file's sizes and format, or the method, level and filter it was packed with." },
+  { name: "Every switch, and the rest", badge: "advanced", body: "Force, exact, all methods and filters, file modes and times, the platform flags and Windows resources; anything else typed as in a terminal." },
+];
+
+const limits = [
+  "macOS programs are not packed for Apple silicon, --force-macos or not: UPX makes them static executables, and Apple silicon refuses to start a static executable Apple did not make (a four-instruction one built without UPX is killed the same way). Intel ones get a warning. UPX itself runs fine on a Mac: build for Linux or Windows with --target and pack that.",
+  "Rust, Go, Zig and CMake for now. A language is one module in the engine, so more can follow.",
+  "Rust and CMake install (Cargo.toml, CMakePresets.json). Go keeps no flags in go.mod, and build.zig is code, which tardigrade does not edit: their flags go to the build. The nightly tier needs a nightly toolchain with rust-src, and a panic then aborts with no message.",
+  "CMake builds are not stripped (there is no portable flag), and Zig's ReleaseSmall needs a build.zig that offers -Doptimize, as zig init's does.",
+  "panic = \"abort\" changes how a program behaves, which is why it is never on unless chosen.",
+  "UPX has no machine-readable output: tardigrade reads its text, and always shows the full log.",
+  "Not released yet: 0.1.0 is being prepared. Build it from source; UPX, cargo and go are installed separately.",
+];
+---
+
+<Layout
+  title="tardigrade: small binaries from Rust, Go, Zig and C, packed with UPX"
+  description="tardigrade builds Rust, Go, Zig and CMake projects with the flags that make small binaries, keeps a Rust project's size settings in Cargo.toml (reversibly), and packs executables with UPX. A command line and a desktop window."
+>
+  <section class="hero">
+    <div class="wrap">
+      <span class="eyebrow">Small binaries · Rust · Go · Zig · C · UPX</span>
+      <h1>tardigrade</h1>
+      <p class="tagline">Shrink what you ship. Undo it exactly.</p>
+      <p class="lead">
+        A tardigrade survives by shrinking to almost nothing and coming back
+        unchanged. tardigrade does that for programs: it builds Rust, Go,
+        Zig and CMake projects with the flags that make them small, keeps a Rust project's
+        size settings in its Cargo.toml (and takes them back out to the
+        byte), and packs the result with UPX. A command line, and a window.
+      </p>
+      <div class="cta">
+        <a class="btn primary" href={REPO}>View the source</a>
+        <a class="btn ghost" href={`${REPO}/blob/main/README.md`}>Read the docs</a>
+        <a class="btn ghost" href="https://upx.github.io">About UPX</a>
+      </div>
+      <div class="shot-frame">
+        <img
+          class="shot-light"
+          src="/screenshots/flags-light.png"
+          width="1620"
+          height="1045"
+          alt="The tardigrade window in the light appearance on its release-flags tool: a Rust project's [profile.release] settings, what installing would write with each line marked, and the build command."
+        />
+        <img
+          class="shot-dark"
+          src="/screenshots/flags-dark.png"
+          width="1620"
+          height="1045"
+          alt="The tardigrade window in the dark appearance on its release-flags tool: a Rust project's [profile.release] settings, what installing would write with each line marked, and the build command."
+        />
+      </div>
+      <p class="shot-caption">The release-flags tool on a new Rust project with opt-level set by hand.</p>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="wrap">
+      <h2>Tune, build, pack</h2>
+      <p class="sub">
+        Most of a binary's size is decided by how it is compiled. Packing
+        squeezes what is left.
+      </p>
+      <div class="grid">
+        {
+          steps.map((s) => (
+            <div class="card">
+              <h3>
+                {s.name}
+                <span class="badge">{s.badge}</span>
+              </h3>
+              <p>{s.body}</p>
+            </div>
+          ))
+        }
+      </div>
+      <pre class="snippet mono" style="margin-top: 1.2rem;"><code>$ tardigrade build --target linux-x64 --upx --upx-level best
+Built 1 executable:
+  bin/hi  1.4 MB
+bin/hi: Packed: 1,433,784 to 631,264 bytes (44.0% of the original, 802.5 KB smaller).
+
+$ tardigrade build --compare --panic-abort --nightly
+                                             hello
+release, no size settings                  434,976
+only opt-level = "z"               434,976 (+0.0%)
+only lto = true                   375,776 (-13.6%)
+only codegen-units = 1             434,976 (+0.0%)
+only strip = true                 342,672 (-21.2%)
+only panic = "abort"               434,144 (-0.2%)
+all chosen settings               285,920 (-34.3%)
+all + nightly std (-Z build-std)   52,144 (-88.0%)</code></pre>
+      <p class="fine">
+        First, a Go hello world built on a Mac for Linux and packed at
+        UPX's best level. Then the size report for a <code>cargo new</code>
+        hello world on Apple silicon: most of it is the precompiled standard
+        library, which only the nightly tier (<code>--nightly</code>, which
+        rebuilds it) can shrink. The tools' own progress, on stderr, is
+        left out.
+      </p>
+    </div>
+  </section>
+
+  <section id="languages">
+    <div class="wrap">
+      <h2>Rust, Go, Zig and C</h2>
+      <p class="sub">
+        tardigrade finds the project from any folder in it, knows each
+        language's size flags, and finds what the build made the way the
+        tool itself reports it.
+      </p>
+      <div class="grid pairs">
+        {
+          languages.map((l) => (
+            <div class="card">
+              <h3>
+                {l.name}
+                <span class="badge">{l.badge}</span>
+              </h3>
+              <p>{l.body}</p>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section id="flags">
+    <div class="wrap">
+      <h2>Release flags, kept and taken back</h2>
+      <p class="sub">
+        Install writes the settings you choose into [profile.release], each
+        line marked with what it replaced. Remove takes exactly those lines
+        back out.
+      </p>
+      <div class="grid">
+        {
+          knobs.map((k) => (
+            <div class="card">
+              <h3>
+                <code>{k.name}</code>
+                <span class="badge">{k.badge}</span>
+              </h3>
+              <p>{k.body}</p>
+            </div>
+          ))
+        }
+      </div>
+      <pre class="snippet mono" style="margin-top: 1.2rem;"><code>$ tardigrade flags install
+- opt-level = 3 # keep it fast
++ opt-level = "z" # tardigrade: was 3 # keep it fast
++ lto = true # tardigrade: added
++ codegen-units = 1 # tardigrade: added
++ strip = true # tardigrade: added
+Installed in Cargo.toml. Each line is marked “# tardigrade:”, and tardigrade flags remove puts back what was there.
+$ tardigrade flags remove
+- opt-level = "z" # tardigrade: was 3 # keep it fast
+- lto = true # tardigrade: added
+- codegen-units = 1 # tardigrade: added
+- strip = true # tardigrade: added
++ opt-level = 3 # keep it fast
+Removed tardigrade's settings from Cargo.toml; what they replaced is back.</code></pre>
+    </div>
+  </section>
+
+  <section id="upx">
+    <div class="wrap">
+      <h2>All of UPX, in a window</h2>
+      <p class="sub">
+        The window's second tool covers every UPX command that works on
+        files, with the standard options a click away and the rest typed.
+      </p>
+      <div class="grid pairs">
+        {
+          upxModes.map((m) => (
+            <div class="card">
+              <h3>
+                {m.name}
+                <span class="badge">{m.badge}</span>
+              </h3>
+              <p>{m.body}</p>
+            </div>
+          ))
+        }
+      </div>
+      <div class="shot-frame">
+        <img
+          class="shot-light"
+          src="/screenshots/run-light.png"
+          width="1620"
+          height="1045"
+          loading="lazy"
+          alt="The tardigrade window in the light appearance on its UPX tool after packing a Linux and a Windows build: sizes before and after, the ratio and format, and UPX's output."
+        />
+        <img
+          class="shot-dark"
+          src="/screenshots/run-dark.png"
+          width="1620"
+          height="1045"
+          loading="lazy"
+          alt="The tardigrade window in the dark appearance on its UPX tool after packing a Linux and a Windows build: sizes before and after, the ratio and format, and UPX's output."
+        />
+      </div>
+      <p class="shot-caption">A Go hello world built by tardigrade for Linux and for Windows, packed at level 9 by UPX 5.3.1.</p>
+    </div>
+  </section>
+
+  <section id="safe">
+    <div class="wrap">
+      <h2>Careful with your project</h2>
+      <p class="sub">
+        tardigrade edits one file, Cargo.toml, and only when asked. Everything
+        else is the build tools' and UPX's work, shown before it runs.
+      </p>
+      <div class="grid">
+        {
+          safety.map((s) => (
+            <div class="card">
+              <h3>
+                {s.name}
+                <span class="badge">{s.badge}</span>
+              </h3>
+              <p>{s.body}</p>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section id="limits">
+    <div class="wrap">
+      <h2>What it does not do</h2>
+      <ul class="limits">
+        {limits.map((l) => <li>{l}</li>)}
+      </ul>
+      <h3 style="margin: 2rem 0 0.6rem; font-size: 1.05rem;">Build it</h3>
+      <pre class="snippet mono"><code>brew install upx      # for packing: or apt install upx-ucl, or upx.github.io
+cargo build --release # target/release/tardigrade and tardigrade-gui; needs ../rime beside the repository</code></pre>
+    </div>
+  </section>
+</Layout>

@@ -1,0 +1,26 @@
+# tardigrade: small binaries. Build Rust and Go projects with the flags that
+# shrink them, keep a Rust project's release flags, and pack executables with
+# UPX. One engine (tardigrade-core) behind two frontends: the `tardigrade`
+# command line and the `tardigrade-gui` window. The build tools and UPX do the
+# work; tardigrade never writes an executable itself.
+[workspace]
+resolver = "2"
+members = ["crates/tardigrade-core", "crates/tardigrade-cli", "crates/tardigrade-gui"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[workspace.dependencies]
+tardigrade-core = { path = "crates/tardigrade-core" }
+
+# Keep our own crates at opt-level 0 for fast rebuilds, but optimize every
+# dependency: the software renderer the GUI tests draw with is slow
+# unoptimized.
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.release]
+lto = true
+codegen-units = 1

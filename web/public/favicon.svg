@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- A tardigrade (water bear), side on, walking right: a plump segmented
+       body, a round snout, four stubby clawed legs underneath. -->
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f3e6cf"/>
+      <stop offset="0.6" stop-color="#d9bf94"/>
+      <stop offset="1" stop-color="#b39468"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="#23413a"/>
+  <!-- Legs, with claws. -->
+  <g fill="#c7a878" stroke="#7d6443" stroke-width="1">
+    <path d="M14 38 q-1 8 2 10 h5 q1-5 0-10 z"/>
+    <path d="M24 40 q-1 8 2 10 h5 q1-5 0-10 z"/>
+    <path d="M34 40 q-1 8 2 10 h5 q1-5 0-10 z"/>
+    <path d="M44 38 q-1 8 2 10 h5 q1-5 0-10 z"/>
+  </g>
+  <g stroke="#f3e6cf" stroke-width="1.2" stroke-linecap="round" fill="none">
+    <path d="M16 48 l-2 3 M18 48 l0 3 M20 48 l2 3"/>
+    <path d="M26 50 l-2 3 M28 50 l0 3 M30 50 l2 3"/>
+    <path d="M36 50 l-2 3 M38 50 l0 3 M40 50 l2 3"/>
+    <path d="M46 48 l-2 3 M48 48 l0 3 M50 48 l2 3"/>
+  </g>
+  <!-- The body: a plump capsule with a rounded snout at the right. -->
+  <path d="M10 33 C 10 22, 20 17, 32 17 C 44 17, 52 20, 56 27 C 59 32, 56 38, 50 40 L 18 42 C 13 42, 10 38, 10 33 Z"
+        fill="url(#body)" stroke="#7d6443" stroke-width="1.2"/>
+  <!-- Segments. -->
+  <g stroke="#9c7f56" stroke-width="1" stroke-linecap="round" fill="none">
+    <path d="M20 19 C 18 26, 18 34, 20 41"/>
+    <path d="M30 17.5 C 28 25, 28 34, 30 41.5"/>
+    <path d="M40 18 C 38 25, 38 34, 40 41"/>
+  </g>
+  <!-- Eye and mouth. -->
+  <circle cx="50" cy="27" r="1.6" fill="#2b2418"/>
+  <path d="M55 32 q-2 1.5 -4 0.5" stroke="#2b2418" stroke-width="1" fill="none" stroke-linecap="round"/>
+</svg>

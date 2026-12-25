@@ -1,0 +1,17 @@
+[package]
+name = "tardigrade-cli"
+description = "The tardigrade command line: build Rust and Go projects small, manage Rust release flags, pack with UPX."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "tardigrade"
+path = "src/main.rs"
+
+[dependencies]
+tardigrade-core = { workspace = true }
+clap = { version = "4", features = ["derive"] }
+
+[dev-dependencies]
+tempfile = "3"
