@@ -1,15 +1,35 @@
 # tardigrade
 
-Small binaries. tardigrade builds Rust, Go, Zig and CMake (C and C++)
-projects with the flags that shrink them, keeps a Rust project's size settings in its `Cargo.toml` (and
-takes them back out), and packs executables with [UPX](https://upx.github.io).
+Small binaries. tardigrade makes Rust, Go, Zig and CMake (C and C++)
+programs smaller by combining the techniques that fit the language and the
+platform, shows what the Rust settings save, and can take the settings it
+installs back out exactly.
 
-- **`tardigrade`**, the command line: build a project small, optionally
-  pack it with UPX; show, install or remove a Rust project's release flags.
+- **`tardigrade`**, the command line: build a project small, compare what
+  each setting saves, and show, install or remove a project's size settings.
 - **`tardigrade-gui`**, the window, with two tools: **Release flags** (see,
-  install and remove a Rust project's size settings; see what a Go build
-  gets, and what a Go, Zig or CMake build gets) and **UPX** (pack, unpack, test and inspect executables with every
-  UPX option).
+  install and remove a project's size settings, and build) and **UPX** (pack,
+  unpack, test and inspect executables).
+
+## Techniques
+
+| Technique | Rust | Go | Zig | CMake | When |
+|---|---|---|---|---|---|
+| **Compile for size** | `opt-level = "z"` | | `ReleaseSmall` | `MinSizeRel` | Default |
+| **Optimize the whole program** | fat LTO, one codegen unit | | | link-time optimization | Default |
+| **Drop the symbols** | `strip = true` | `-ldflags="-s -w"` | | | Default |
+| **Drop the unwinding** | `panic = "abort"` | | | | `--panic-abort` |
+| **Rebuild the standard library** | nightly `-Z build-std` | | | | `--nightly` |
+| **Pack the executable** | UPX | UPX | UPX | UPX | `--upx`, by platform |
+
+The compiler does most of the work, on every platform. Packing is an
+optional last step that depends on the platform the program is for:
+
+| Built for | Packing with [UPX](https://upx.github.io) |
+|---|---|
+| Linux, Windows | Yes, for the formats UPX supports |
+| macOS, Apple silicon | Refused: the packed program would not start |
+| macOS, Intel | Allowed with `--force-macos`, with a warning: packed programs crashed under Rosetta in tests |
 
 ![The release-flags tool](web/public/screenshots/flags-light.png)
 
@@ -45,14 +65,7 @@ $ tardigrade flags install --dry-run
 + strip = true # tardigrade: added
 Dry run: Cargo.toml would change as above; nothing was written.
 
-$ tardigrade build --target linux-x64 --upx --upx-level best
-Built 1 executable:
-  bin/hi  1.4 MB
-bin/hi: Packed: 1,433,784 to 631,264 bytes (44.0% of the original, 802.5 KB smaller).
 ```
-
-(A Go hello world, built on a Mac for Linux; the tools' own progress, on
-stderr, is left out.)
 
 - `tardigrade build [DIR]`: detects the language, builds with the size
   flags for this build only, and lists the executables. `--opt-level`,
@@ -76,9 +89,6 @@ stderr, is left out.)
 and for CMake the target is a toolchain file. Linux targets are static
 (musl), one file for any distribution. Go and Zig cross-compile with
 nothing else installed; Rust needs a linker for the target.
-
-The command-line example above is one: a Go program built on a Mac for
-Linux, then packed.
 
 ### What each setting buys: `--compare`
 
@@ -139,7 +149,17 @@ tier for Rust, press **Build now**, and watch the tools' output as it
 comes. When it finishes, **Pack with UPX** puts the executables on the UPX
 tool's list.
 
-## UPX
+## Packing
+
+On the command line, `--upx` packs what a build made. A Go hello world,
+built on a Mac for Linux (the tools' own progress, on stderr, is left out):
+
+```console
+$ tardigrade build --target linux-x64 --upx --upx-level best
+Built 1 executable:
+  bin/hi  1.4 MB
+bin/hi: Packed: 1,433,784 to 631,264 bytes (44.0% of the original, 802.5 KB smaller).
+```
 
 The window's UPX tool covers every UPX command that works on files
 (compress, decompress, test, list, info), the standard options (level,
@@ -153,11 +173,21 @@ original, `-o` in the extra arguments) are refused before UPX starts.
 - Build tools and UPX run directly, never through a shell; what is shown
   is what runs.
 - tardigrade never writes an executable itself. The only files it writes
-  are its settings and, when asked, a Rust project's `Cargo.toml`.
+  are its own settings and, when asked, a project's `Cargo.toml` or
+  `CMakePresets.json`.
 - A UPX run is never interrupted mid-file.
 
 ## Limits
 
+- `panic = "abort"` changes behaviour (no unwinding, no `catch_unwind`),
+  which is why it is off unless chosen.
+- Only Rust and CMake install: Go and Zig flags are passed at build time.
+- Zig's `-Doptimize` exists only when `build.zig` calls
+  `standardOptimizeOption` (as `zig init`'s does); otherwise zig build
+  fails with its own message.
+- CMake builds are not stripped: there is no portable flag (`-s` is
+  obsolete in Apple's linker). Link-time optimization needs compiler
+  support; turn it off with `-- -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF`.
 - **UPX on macOS:** tardigrade refuses to pack a macOS program for Apple
   silicon, `--force-macos` or not, and warns about an Intel one. UPX makes
   a macOS program into a static executable (`LC_UNIXTHREAD`, no `dyld`),
@@ -167,15 +197,6 @@ original, `-o` in the extra arguments) are refused before UPX starts.
   way; the same code linked through `dyld` runs.) Packed Intel programs
   crashed under Rosetta in the same tests. Pack Linux and Windows builds:
   `--target` makes them on a Mac.
-- `panic = "abort"` changes behaviour (no unwinding, no `catch_unwind`),
-  which is why it is off unless chosen.
-- Only Rust installs: Go, Zig and CMake flags are passed at build time.
-- Zig's `-Doptimize` exists only when `build.zig` calls
-  `standardOptimizeOption` (as `zig init`'s does); otherwise zig build
-  fails with its own message.
-- CMake builds are not stripped: there is no portable flag (`-s` is
-  obsolete in Apple's linker). Link-time optimization needs compiler
-  support; turn it off with `-- -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF`.
 - UPX has no machine-readable output; tardigrade reads its text and always
   shows the full log.
 - A CMake preset is written as exact text, so it can be removed exactly; if
@@ -185,7 +206,7 @@ original, `-o` in the extra arguments) are refused before UPX starts.
 ## Build
 
 ```sh
-brew install upx              # for packing: or apt install upx-ucl, or upx.github.io
+brew install upx              # optional, for packing: or apt install upx-ucl, or upx.github.io
 cargo build --release         # target/release/tardigrade and tardigrade-gui
 ```
 

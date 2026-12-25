@@ -1,8 +1,9 @@
 # CLAUDE.md
 
 tardigrade: small binaries. Build Rust, Go, Zig and CMake projects with the
-flags that shrink them, keep a Rust project's size settings in its `Cargo.toml`, and
-pack executables with UPX. A Cargo workspace of one engine and two
+flags that shrink them, keep a project's size settings in its `Cargo.toml` or
+`CMakePresets.json`, and, where the platform allows, pack executables with
+UPX. Docs lead with the techniques; UPX is one of them, optional and last. A Cargo workspace of one engine and two
 frontends, built the way the siblings `../katydid` and `../silverfish` are.
 `README.md` is the user-facing description.
 

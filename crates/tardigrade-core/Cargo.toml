@@ -1,6 +1,6 @@
 [package]
 name = "tardigrade-core"
-description = "The tardigrade engine: UPX options to arguments, running UPX, and reading what it says."
+description = "The tardigrade engine: size flags for Rust, Go, Zig and CMake projects, their builds, and packing executables with UPX."
 version.workspace = true
 edition.workspace = true
 license.workspace = true

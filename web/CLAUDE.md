@@ -24,7 +24,7 @@ same stylesheet and class names, so the sites read as one family.
   `.limits` rule at the end and the screenshot frame's width and aspect
   ratio (the captures are 1620 x 1045) are this family's own.
 - `src/pages/index.astro` is the page. Its content is data at the top of the
-  file (steps, languages, knobs, upxModes, safety, limits) rendered by the markup
+  file (techniques, languages, knobs, packing, safety, limits) rendered by the markup
   below.
 - `public/favicon.svg` is the icon, a tardigrade in plain SVG, shown beside
   the wordmark too.
@@ -44,9 +44,11 @@ same stylesheet and class names, so the sites read as one family.
   command-line samples are real runs (a `cargo new` hello world for build,
   a `cargo new` sample with `opt-level = 3 # keep it fast` for flags), cut
   only where marked; re-run them if the output changes.
+- Lead with the techniques, not with UPX: packing is the last, optional one
+  and depends on the platform. Keep UPX out of the title and the hero.
 - State the limits plainly (the `limits` list): UPX-packed macOS programs
   were killed at launch on Apple silicon; Rust, Go, Zig and CMake only;
-  only Rust installs; panic = "abort" changes behaviour; not released. The Zig sizes
+  only Rust and CMake install; panic = "abort" changes behaviour; not released. The Zig sizes
   (2,047,632 and 165,216 bytes) are `zig init`'s sample on Apple silicon,
   Zig 0.16.
 - Keep the stack minimal: Astro + Preact + TypeScript. Do not add a UI
